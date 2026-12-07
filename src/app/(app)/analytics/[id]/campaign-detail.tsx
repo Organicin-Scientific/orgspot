@@ -344,14 +344,13 @@ export function CampaignDetail({
                 </li>
               ))}
             </ul>
-            <div className="space-y-3" role="list" aria-label="Recipients by outcome and engagement">
+            <div className="space-y-3" aria-label="Recipients by outcome and engagement">
               {rows.map((row, i) => {
                 const active = filtersEqual(filter, row.filter);
                 return (
                   <button
                     key={row.label}
                     type="button"
-                    role="listitem"
                     className={cn(
                       "grid w-full grid-cols-[88px_1fr_72px] items-center gap-3 rounded-lg px-1 py-0.5 text-left text-sm transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       active && "bg-muted/80 ring-1 ring-ring/40",
