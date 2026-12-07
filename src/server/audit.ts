@@ -31,6 +31,7 @@ export type AuditAction =
   | "campaign.approve"
   | "campaign.completed"
   | "campaign.failure"
+  | "campaign.recipients.export"
   | "settings.update"
   | "asset.upload"
   | "block.create"

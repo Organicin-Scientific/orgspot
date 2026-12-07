@@ -119,22 +119,80 @@ export async function recentSentCampaigns(limit = 50): Promise<Campaign[]> {
   return snap.docs.map(toCampaign);
 }
 
-export async function listRecipients(
-  campaignId: string,
-  opts: { status?: RecipientStatus; cursor?: string | null; limit?: number },
-): Promise<Page<CampaignRecipient>> {
-  const limit = Math.min(Math.max(opts.limit ?? 50, 1), 200);
+export type RecipientEngagement = "opened" | "clicked";
+
+export interface RecipientListOpts {
+  status?: RecipientStatus;
+  engagement?: RecipientEngagement;
+  cursor?: string | null;
+  limit?: number;
+}
+
+function recipientsQuery(campaignId: string, opts: RecipientListOpts): { q: Query; cursorField: "sortKey" | "openedAt" | "clickedAt" } {
   let q: Query = recipientsCol(campaignId);
+  if (opts.engagement === "opened") {
+    // Inequality excludes docs where the field is missing (never opened).
+    q = q.where("openedAt", ">", Timestamp.fromMillis(0)).orderBy("openedAt");
+    return { q, cursorField: "openedAt" };
+  }
+  if (opts.engagement === "clicked") {
+    q = q.where("clickedAt", ">", Timestamp.fromMillis(0)).orderBy("clickedAt");
+    return { q, cursorField: "clickedAt" };
+  }
   if (opts.status) q = q.where("status", "==", opts.status);
-  q = q.orderBy("sortKey").limit(limit + 1);
-  const after = decodeCursor(opts.cursor);
-  if (after) q = q.startAfter(after);
+  q = q.orderBy("sortKey");
+  return { q, cursorField: "sortKey" };
+}
+
+function encodeRecipientCursor(value: unknown, field: "sortKey" | "openedAt" | "clickedAt"): string | null {
+  if (field === "sortKey") return encodeCursor(str(value));
+  if (value instanceof Timestamp) return encodeCursor(String(value.toMillis()));
+  return null;
+}
+
+function applyRecipientCursor(q: Query, cursor: string | null | undefined, field: "sortKey" | "openedAt" | "clickedAt"): Query {
+  const after = decodeCursor(cursor);
+  if (!after) return q;
+  if (field === "sortKey") return q.startAfter(after);
+  return q.startAfter(Timestamp.fromMillis(Number(after)));
+}
+
+export async function listRecipients(campaignId: string, opts: RecipientListOpts = {}): Promise<Page<CampaignRecipient>> {
+  return fetchRecipientsPage(campaignId, { ...opts, limit: Math.min(Math.max(opts.limit ?? 50, 1), 200) });
+}
+
+async function fetchRecipientsPage(campaignId: string, opts: RecipientListOpts & { limit: number }): Promise<Page<CampaignRecipient>> {
+  const limit = opts.limit;
+  const built = recipientsQuery(campaignId, opts);
+  let q = built.q.limit(limit + 1);
+  q = applyRecipientCursor(q, opts.cursor, built.cursorField);
   const snap = await q.get();
   const docs = snap.docs.slice(0, limit);
+  const last = docs[docs.length - 1];
   return {
     items: docs.map((d) => toRecipient(d, campaignId)),
-    nextCursor: snap.docs.length > limit ? encodeCursor(str(docs[docs.length - 1].get("sortKey"))) : null,
+    nextCursor: snap.docs.length > limit && last ? encodeRecipientCursor(last.get(built.cursorField), built.cursorField) : null,
   };
+}
+
+/** Paginate every recipient matching the filter (for CSV export). */
+export async function* iterateRecipients(
+  campaignId: string,
+  opts: Omit<RecipientListOpts, "cursor" | "limit"> & { pageSize?: number } = {},
+): AsyncGenerator<CampaignRecipient> {
+  const pageSize = Math.min(Math.max(opts.pageSize ?? 500, 1), 500);
+  let cursor: string | null = null;
+  for (;;) {
+    const page = await fetchRecipientsPage(campaignId, {
+      status: opts.status,
+      engagement: opts.engagement,
+      cursor,
+      limit: pageSize,
+    });
+    for (const r of page.items) yield r;
+    if (!page.nextCursor) return;
+    cursor = page.nextCursor;
+  }
 }
 
 export async function listExcluded(campaignId: string, limit = 500): Promise<ExcludedRecipient[]> {

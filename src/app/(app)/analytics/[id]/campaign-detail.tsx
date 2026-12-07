@@ -1,14 +1,25 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, ExternalLink, FileDown, FlaskConical, Loader2, Mail } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  ExternalLink,
+  FileDown,
+  FlaskConical,
+  Loader2,
+  Mail,
+  X,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { PageBody, PageHeader } from "@/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
 import { TrackingNote } from "@/components/tracking-note";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -16,12 +27,39 @@ import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { api, errorMessage } from "@/lib/api-client";
-import { campaignRates, formatRate, RATE_DEFINITIONS, type CampaignRates } from "@/lib/analytics";
+import {
+  campaignRates,
+  deliveryComposition,
+  filterCount,
+  filterLabel,
+  filterToSearchParams,
+  formatRate,
+  investigationRows,
+  RATE_DEFINITIONS,
+  type CampaignRates,
+  type RecipientListFilter,
+} from "@/lib/analytics";
 import { formatDateTime, formatNumber, fullName } from "@/lib/format";
-import { RECIPIENT_STATUSES, type Campaign, type CampaignRecipient, type EmailEvent, type ExcludedRecipient, type Page } from "@/lib/types";
+import {
+  RECIPIENT_STATUSES,
+  type Campaign,
+  type CampaignRecipient,
+  type EmailEvent,
+  type ExcludedRecipient,
+  type Page,
+  type RecipientStatus,
+} from "@/lib/types";
 
 const ACTIVE = new Set(["queued", "sending"]);
 const ALL = "__all";
+
+const SEGMENT_TONE: Record<string, string> = {
+  delivered: "bg-brand",
+  bounced: "bg-destructive",
+  failed: "bg-amber-600 dark:bg-warning",
+  complained: "bg-orange-500",
+  other: "bg-muted-foreground/40",
+};
 
 const EVENT_LABEL: Record<string, string> = {
   sent: "Accepted by provider",
@@ -42,9 +80,43 @@ interface Detail {
   delivery: { live: boolean; provider: string };
 }
 
-export function CampaignDetail({ initial }: { initial: Campaign }) {
-  const [detail, setDetail] = useState<Detail>({ campaign: initial, rates: campaignRates(initial.stats), excluded: [], delivery: { live: true, provider: "" } });
+function filtersEqual(a: RecipientListFilter, b: RecipientListFilter): boolean {
+  if (a.type !== b.type) return false;
+  if (a.type === "all" || b.type === "all") return true;
+  if (a.type === "status" && b.type === "status") return a.status === b.status;
+  if (a.type === "engagement" && b.type === "engagement") return a.engagement === b.engagement;
+  return false;
+}
+
+function selectValue(filter: RecipientListFilter): string {
+  if (filter.type === "all") return ALL;
+  if (filter.type === "engagement") return `engagement:${filter.engagement}`;
+  return filter.status;
+}
+
+function parseSelectValue(v: string): RecipientListFilter {
+  if (v === ALL) return { type: "all" };
+  if (v === "engagement:opened") return { type: "engagement", engagement: "opened" };
+  if (v === "engagement:clicked") return { type: "engagement", engagement: "clicked" };
+  return { type: "status", status: v as RecipientStatus };
+}
+
+export function CampaignDetail({
+  initial,
+  initialFilter = { type: "all" },
+}: {
+  initial: Campaign;
+  initialFilter?: RecipientListFilter;
+}) {
+  const [detail, setDetail] = useState<Detail>({
+    campaign: initial,
+    rates: campaignRates(initial.stats),
+    excluded: [],
+    delivery: { live: true, provider: "" },
+  });
   const [emailOpen, setEmailOpen] = useState(false);
+  const [filter, setFilter] = useState<RecipientListFilter>(initialFilter);
+  const recipientsRef = useRef<HTMLDivElement>(null);
   const c = detail.campaign;
   const s = c.stats;
   const inProgress = ACTIVE.has(c.status);
@@ -68,6 +140,22 @@ export function CampaignDetail({ initial }: { initial: Campaign }) {
     return () => clearInterval(t);
   }, [inProgress]);
 
+  useEffect(() => {
+    const params = filterToSearchParams(filter);
+    const qs = params.toString();
+    const url = qs ? `/analytics/${initial.id}?${qs}` : `/analytics/${initial.id}`;
+    window.history.replaceState(null, "", url);
+  }, [filter, initial.id]);
+
+  const applyFilter = useCallback((next: RecipientListFilter, scroll = true) => {
+    setFilter(next);
+    if (scroll) {
+      requestAnimationFrame(() => {
+        recipientsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
+  }, []);
+
   async function resumeSending() {
     setResuming(true);
     try {
@@ -84,6 +172,8 @@ export function CampaignDetail({ initial }: { initial: Campaign }) {
   const processed = s.accepted + s.failed + s.skipped;
   const progress = s.eligible ? Math.round((processed / s.eligible) * 100) : 0;
   const r = detail.rates;
+  const composition = deliveryComposition(s);
+  const rows = investigationRows(s);
 
   return (
     <>
@@ -151,22 +241,154 @@ export function CampaignDetail({ initial }: { initial: Campaign }) {
         )}
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Rate label="Delivered" rate={r.deliveryRate} num={s.delivered} den={s.accepted} denLabel="accepted" def={RATE_DEFINITIONS.deliveryRate} />
-          <Rate label="Opened (estimate)" rate={r.openRate} num={s.opened} den={s.delivered} denLabel="delivered" def={RATE_DEFINITIONS.openRate} />
-          <Rate label="Clicked" rate={r.clickRate} num={s.clicked} den={s.delivered} denLabel="delivered" def={RATE_DEFINITIONS.clickRate} />
-          <Rate label="Bounced" rate={r.bounceRate} num={s.bounced} den={s.accepted} denLabel="accepted" def={RATE_DEFINITIONS.bounceRate} />
+          <Rate
+            label="Delivered"
+            rate={r.deliveryRate}
+            num={s.delivered}
+            den={s.accepted}
+            denLabel="accepted"
+            def={RATE_DEFINITIONS.deliveryRate}
+            active={filtersEqual(filter, { type: "status", status: "delivered" })}
+            onClick={() => applyFilter({ type: "status", status: "delivered" })}
+          />
+          <Rate
+            label="Opened (estimate)"
+            rate={r.openRate}
+            num={s.opened}
+            den={s.delivered}
+            denLabel="delivered"
+            def={RATE_DEFINITIONS.openRate}
+            active={filtersEqual(filter, { type: "engagement", engagement: "opened" })}
+            onClick={() => applyFilter({ type: "engagement", engagement: "opened" })}
+          />
+          <Rate
+            label="Clicked"
+            rate={r.clickRate}
+            num={s.clicked}
+            den={s.delivered}
+            denLabel="delivered"
+            def={RATE_DEFINITIONS.clickRate}
+            active={filtersEqual(filter, { type: "engagement", engagement: "clicked" })}
+            onClick={() => applyFilter({ type: "engagement", engagement: "clicked" })}
+          />
+          <Rate
+            label="Bounced"
+            rate={r.bounceRate}
+            num={s.bounced}
+            den={s.accepted}
+            denLabel="accepted"
+            def={RATE_DEFINITIONS.bounceRate}
+            active={filtersEqual(filter, { type: "status", status: "bounced" })}
+            onClick={() => applyFilter({ type: "status", status: "bounced" })}
+          />
         </div>
 
         <div className="grid gap-3 text-sm sm:grid-cols-3 lg:grid-cols-6">
           <Count label="Selected" value={s.selected} />
           <Count label="Excluded" value={s.excluded} />
-          <Count label="Accepted" value={s.accepted} />
-          <Count label="Failed" value={s.failed} />
-          <Count label="Spam complaints" value={s.complained} />
+          <Count
+            label="Accepted"
+            value={s.accepted}
+            active={filtersEqual(filter, { type: "status", status: "accepted" })}
+            onClick={() => applyFilter({ type: "status", status: "accepted" })}
+          />
+          <Count
+            label="Failed"
+            value={s.failed}
+            active={filtersEqual(filter, { type: "status", status: "failed" })}
+            onClick={() => applyFilter({ type: "status", status: "failed" })}
+          />
+          <Count
+            label="Spam complaints"
+            value={s.complained}
+            active={filtersEqual(filter, { type: "status", status: "complained" })}
+            onClick={() => applyFilter({ type: "status", status: "complained" })}
+          />
           <Count label="Unsubscribed" value={s.unsubscribed} />
         </div>
 
-        <Recipients campaignId={c.id} refreshKey={processed + s.delivered + s.opened} />
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Delivery breakdown</CardTitle>
+            <p className="text-xs text-muted-foreground">Click a segment or row to list those recipients below.</p>
+          </CardHeader>
+          <CardContent className="space-y-5">
+            <div
+              className="flex h-3 overflow-hidden rounded-full bg-muted"
+              role="img"
+              aria-label={`Delivery mix: ${composition.map((seg) => `${seg.label} ${formatNumber(seg.value)}`).join(", ")}`}
+            >
+              {composition.map((seg) =>
+                seg.value > 0 ? (
+                  <button
+                    key={seg.id}
+                    type="button"
+                    title={`${seg.label}: ${formatNumber(seg.value)}`}
+                    aria-pressed={filtersEqual(filter, seg.filter)}
+                    className={cn(
+                      "h-full min-w-0 transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      SEGMENT_TONE[seg.id],
+                      filtersEqual(filter, seg.filter) && "ring-2 ring-ring ring-offset-1",
+                    )}
+                    style={{ width: `${Math.max(seg.share * 100, seg.value > 0 ? 1.5 : 0)}%` }}
+                    onClick={() => applyFilter(seg.filter)}
+                  />
+                ) : null,
+              )}
+            </div>
+            <ul className="flex flex-wrap gap-3 text-xs text-muted-foreground">
+              {composition.map((seg) => (
+                <li key={seg.id} className="inline-flex items-center gap-1.5">
+                  <span className={cn("size-2 rounded-full", SEGMENT_TONE[seg.id])} aria-hidden />
+                  {seg.label}
+                </li>
+              ))}
+            </ul>
+            <div className="space-y-3" role="list" aria-label="Recipients by outcome and engagement">
+              {rows.map((row, i) => {
+                const active = filtersEqual(filter, row.filter);
+                return (
+                  <button
+                    key={row.label}
+                    type="button"
+                    role="listitem"
+                    className={cn(
+                      "grid w-full grid-cols-[88px_1fr_72px] items-center gap-3 rounded-lg px-1 py-0.5 text-left text-sm transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      active && "bg-muted/80 ring-1 ring-ring/40",
+                    )}
+                    aria-pressed={active}
+                    onClick={() => applyFilter(row.filter)}
+                  >
+                    <span className="text-muted-foreground">{row.label}</span>
+                    <div className="h-2.5 overflow-hidden rounded-full bg-muted" aria-hidden>
+                      <div
+                        className="h-full rounded-full bg-brand"
+                        style={{
+                          width: `${Math.max(row.value > 0 ? 2 : 0, row.share * 100)}%`,
+                          opacity: 1 - i * 0.12,
+                        }}
+                      />
+                    </div>
+                    <span className="text-right tabular-nums">
+                      {formatNumber(row.value)}
+                      <span className="ml-1.5 text-xs text-muted-foreground">{formatRate(row.share)}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </CardContent>
+        </Card>
+
+        <div ref={recipientsRef}>
+          <Recipients
+            campaignId={c.id}
+            stats={s}
+            filter={filter}
+            onFilterChange={(next) => applyFilter(next, false)}
+            refreshKey={processed + s.delivered + s.opened}
+          />
+        </div>
 
         {detail.excluded.length > 0 && (
           <Card>
@@ -193,41 +415,116 @@ export function CampaignDetail({ initial }: { initial: Campaign }) {
   );
 }
 
-function Rate({ label, rate, num, den, denLabel, def }: { label: string; rate: number | null; num: number; den: number; denLabel: string; def: string }) {
-  return (
-    <div className="rounded-xl border bg-card p-4" title={def}>
+function Rate({
+  label,
+  rate,
+  num,
+  den,
+  denLabel,
+  def,
+  active,
+  onClick,
+}: {
+  label: string;
+  rate: number | null;
+  num: number;
+  den: number;
+  denLabel: string;
+  def: string;
+  active?: boolean;
+  onClick?: () => void;
+}) {
+  const body = (
+    <>
       <div className="text-xs font-medium text-muted-foreground">{label}</div>
       <div className="mt-2 text-2xl font-semibold tabular-nums tracking-tight">{formatRate(rate)}</div>
       <div className="mt-1 text-xs text-muted-foreground tabular-nums">
         {formatNumber(num)} of {formatNumber(den)} {denLabel}
       </div>
-    </div>
+    </>
+  );
+  if (!onClick) {
+    return (
+      <div className="rounded-xl border bg-card p-4" title={def}>
+        {body}
+      </div>
+    );
+  }
+  return (
+    <button
+      type="button"
+      title={def}
+      aria-pressed={active}
+      onClick={onClick}
+      className={cn(
+        "rounded-xl border bg-card p-4 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        active && "ring-2 ring-ring",
+      )}
+    >
+      {body}
+    </button>
   );
 }
 
-function Count({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="rounded-lg border px-3 py-2">
+function Count({
+  label,
+  value,
+  active,
+  onClick,
+}: {
+  label: string;
+  value: number;
+  active?: boolean;
+  onClick?: () => void;
+}) {
+  const body = (
+    <>
       <div className="text-xs text-muted-foreground">{label}</div>
       <div className="font-semibold tabular-nums">{formatNumber(value)}</div>
-    </div>
+    </>
+  );
+  if (!onClick) {
+    return <div className="rounded-lg border px-3 py-2">{body}</div>;
+  }
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={cn(
+        "rounded-lg border px-3 py-2 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        active && "ring-2 ring-ring",
+      )}
+    >
+      {body}
+    </button>
   );
 }
 
-function Recipients({ campaignId, refreshKey }: { campaignId: string; refreshKey: number }) {
-  const [status, setStatus] = useState(ALL);
+function Recipients({
+  campaignId,
+  stats,
+  filter,
+  onFilterChange,
+  refreshKey,
+}: {
+  campaignId: string;
+  stats: Campaign["stats"];
+  filter: RecipientListFilter;
+  onFilterChange: (f: RecipientListFilter) => void;
+  refreshKey: number;
+}) {
   const [cursors, setCursors] = useState<(string | null)[]>([null]);
   const [page, setPage] = useState<Page<CampaignRecipient> | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
 
-  const changeStatus = (v: string) => {
-    setStatus(v);
+  useEffect(() => {
     setCursors([null]);
-  };
+    setExpanded(null);
+  }, [filter]);
 
   useEffect(() => {
-    const p = new URLSearchParams();
-    if (status !== ALL) p.set("status", status);
+    const p = filterToSearchParams(filter);
     const cursor = cursors[cursors.length - 1];
     if (cursor) p.set("cursor", cursor);
     let cancelled = false;
@@ -237,25 +534,60 @@ function Recipients({ campaignId, refreshKey }: { campaignId: string; refreshKey
     return () => {
       cancelled = true;
     };
-  }, [campaignId, status, cursors, refreshKey]);
+  }, [campaignId, filter, cursors, refreshKey]);
+
+  const count = filterCount(filter, stats);
+  const exportParams = filterToSearchParams(filter);
+  const exportHref = `/api/campaigns/${campaignId}/recipients/export${exportParams.toString() ? `?${exportParams}` : ""}`;
+  const exportLabel =
+    filter.type === "all"
+      ? "Export all recipients"
+      : count !== null
+        ? `Export ${filterLabel(filter).toLowerCase()} (${formatNumber(count)})`
+        : `Export ${filterLabel(filter).toLowerCase()}`;
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between gap-4">
-        <CardTitle className="text-base">Recipients</CardTitle>
-        <Select value={status} onValueChange={changeStatus}>
-          <SelectTrigger size="sm" className="w-44" aria-label="Filter recipients by status">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>All recipients</SelectItem>
-            {RECIPIENT_STATUSES.map((st) => (
-              <SelectItem key={st} value={st}>
-                {st.replace(/_/g, " ").replace(/^\w/, (m) => m.toUpperCase())}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+      <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="space-y-2">
+          <CardTitle className="text-base">Recipients</CardTitle>
+          {filter.type !== "all" && (
+            <Badge variant="secondary" className="gap-1 font-normal">
+              Showing: {filterLabel(filter)}
+              {count !== null ? ` (${formatNumber(count)})` : ""}
+              <button
+                type="button"
+                className="ml-0.5 rounded-sm p-0.5 hover:bg-muted"
+                aria-label="Clear filter"
+                onClick={() => onFilterChange({ type: "all" })}
+              >
+                <X className="size-3" />
+              </button>
+            </Badge>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button asChild variant="outline" size="sm">
+            <a href={exportHref} download>
+              <Download /> {exportLabel}
+            </a>
+          </Button>
+          <Select value={selectValue(filter)} onValueChange={(v) => onFilterChange(parseSelectValue(v))}>
+            <SelectTrigger size="sm" className="w-44" aria-label="Filter recipients by status">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL}>All recipients</SelectItem>
+              <SelectItem value="engagement:opened">Opened</SelectItem>
+              <SelectItem value="engagement:clicked">Clicked</SelectItem>
+              {RECIPIENT_STATUSES.map((st) => (
+                <SelectItem key={st} value={st}>
+                  {st.replace(/_/g, " ").replace(/^\w/, (m) => m.toUpperCase())}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </CardHeader>
       <CardContent className="px-0">
         <Table>
