@@ -58,7 +58,7 @@ test.describe("update editor and sandbox send", () => {
     await expect(page).toHaveURL(/\/analytics\/[^/]+/, { timeout: 30_000 });
 
     await expect(async () => {
-      const block = page.locator("div.rounded-xl.border.bg-card.p-4").filter({ has: page.getByText("Delivered", { exact: true }) });
+      const block = page.locator(".rounded-xl.border.bg-card.p-4").filter({ has: page.getByText("Delivered", { exact: true }) });
       const line = block.getByText(/\d+ of \d+ accepted/);
       await expect(line).toBeVisible();
       const t = await line.innerText();
