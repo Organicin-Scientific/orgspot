@@ -382,6 +382,7 @@ export function CampaignDetail({
 
         <div ref={recipientsRef}>
           <Recipients
+            key={selectValue(filter)}
             campaignId={c.id}
             stats={s}
             filter={filter}
@@ -517,11 +518,6 @@ function Recipients({
   const [cursors, setCursors] = useState<(string | null)[]>([null]);
   const [page, setPage] = useState<Page<CampaignRecipient> | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
-
-  useEffect(() => {
-    setCursors([null]);
-    setExpanded(null);
-  }, [filter]);
 
   useEffect(() => {
     const p = filterToSearchParams(filter);
