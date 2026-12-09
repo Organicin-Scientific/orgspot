@@ -19,7 +19,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     !process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID?.trim() ||
     !process.env.NEXT_PUBLIC_FIREBASE_APP_ID?.trim();
   return (
-    <main className="flex min-h-svh items-center justify-center bg-muted/40 px-4">
+    <main className="app-canvas flex min-h-svh items-center justify-center px-4">
       <LoginForm
         next={safeNext(sp.next)}
         expired={sp.expired === "1"}

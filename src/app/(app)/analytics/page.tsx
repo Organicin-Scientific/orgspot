@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { aggregateStats, campaignRates, formatRate, RATE_DEFINITIONS } from "@/lib/analytics";
 import { formatDate, formatNumber } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { listCampaigns } from "@/server/campaigns/repo";
 
 export const metadata = { title: "Analytics" };
@@ -34,17 +35,17 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
           />
         ) : (
           <>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <Summary label="Emails accepted" value={formatNumber(totals.accepted)} hint={`Across ${page.items.length} update${page.items.length === 1 ? "" : "s"} below`} />
-              <Summary label="Delivery rate" value={formatRate(totalRates.deliveryRate)} hint={`${formatNumber(totals.delivered)} delivered ÷ ${formatNumber(totals.accepted)} accepted`} title={RATE_DEFINITIONS.deliveryRate} />
+              <Summary label="Delivery rate" value={formatRate(totalRates.deliveryRate)} hint={`${formatNumber(totals.delivered)} delivered ÷ ${formatNumber(totals.accepted)} accepted`} title={RATE_DEFINITIONS.deliveryRate} accent />
               <Summary label="Open rate (estimate)" value={formatRate(totalRates.openRate)} hint={`${formatNumber(totals.opened)} ÷ ${formatNumber(totals.delivered)} delivered`} title={RATE_DEFINITIONS.openRate} />
               <Summary label="Click rate" value={formatRate(totalRates.clickRate)} hint={`${formatNumber(totals.clicked)} ÷ ${formatNumber(totals.delivered)} delivered`} title={RATE_DEFINITIONS.clickRate} />
             </div>
 
-            <div className="overflow-hidden rounded-xl border">
+            <div className="data-table-shell">
               <Table>
                 <TableHeader>
-                  <TableRow className="bg-muted/40 hover:bg-muted/40">
+                  <TableRow className="hover:bg-transparent">
                     <TableHead>Update</TableHead>
                     <TableHead className="hidden sm:table-cell">Sent</TableHead>
                     <TableHead className="text-right">Recipients</TableHead>
@@ -104,12 +105,24 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
   );
 }
 
-function Summary({ label, value, hint, title }: { label: string; value: string; hint: string; title?: string }) {
+function Summary({
+  label,
+  value,
+  hint,
+  title,
+  accent,
+}: {
+  label: string;
+  value: string;
+  hint: string;
+  title?: string;
+  accent?: boolean;
+}) {
   return (
-    <div className="rounded-xl border bg-card p-4" title={title}>
-      <div className="text-xs font-medium text-muted-foreground">{label}</div>
-      <div className="mt-2 text-2xl font-semibold tabular-nums tracking-tight">{value}</div>
-      <div className="mt-1 truncate text-xs text-muted-foreground">{hint}</div>
+    <div className={cn("kpi-card", accent && "kpi-card-emphasis")} title={title}>
+      <div className="dash-panel-title">{label}</div>
+      <div className="kpi-value mt-1.5">{value}</div>
+      <div className="mt-1 truncate text-[11px] text-muted-foreground">{hint}</div>
     </div>
   );
 }

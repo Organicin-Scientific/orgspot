@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { BrandMark } from "@/components/brand-mark";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { useTheme } from "next-themes";
@@ -53,7 +54,7 @@ export function AppShell({ email, liveSending, environment, children }: ShellPro
   const [open, setOpen] = useState(false);
   return (
     <div className="flex min-h-svh">
-      <aside className="sticky top-0 hidden h-svh w-60 shrink-0 flex-col border-r bg-sidebar md:flex">
+      <aside className="sticky top-0 z-30 hidden h-svh w-[15.5rem] shrink-0 flex-col border-r border-sidebar-border bg-sidebar md:flex">
         <SidebarBody email={email} liveSending={liveSending} environment={environment} />
       </aside>
       <Sheet open={open} onOpenChange={setOpen}>
@@ -67,9 +68,10 @@ export function AppShell({ email, liveSending, environment, children }: ShellPro
           <Button variant="ghost" size="icon" onClick={() => setOpen(true)} aria-label="Open navigation">
             <Menu />
           </Button>
-          <span className="font-semibold">Investor Updates</span>
+          <BrandMark size={24} className="shrink-0" />
+          <span className="truncate text-sm font-semibold">Investor Updates</span>
         </header>
-        <main className="flex-1">{children}</main>
+        <main className="app-canvas flex-1">{children}</main>
       </div>
     </div>
   );
@@ -102,20 +104,21 @@ function SidebarBody({
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex h-14 items-center gap-2.5 px-4">
-        <div className="flex size-7 items-center justify-center rounded-md bg-brand text-[13px] font-bold text-brand-foreground">O</div>
+      <div className="flex h-14 items-center gap-2.5 border-b border-sidebar-border px-4">
+        <BrandMark size={28} />
         <div className="min-w-0 leading-tight">
-          <div className="truncate text-sm font-semibold">Organicin Scientific</div>
-          <div className="text-xs text-muted-foreground">Investor Updates</div>
+          <div className="truncate text-sm font-semibold tracking-tight">Organicin Scientific</div>
+          <div className="text-[11px] text-muted-foreground">Investor Updates</div>
         </div>
       </div>
-      <div className="px-3 pb-2">
-        <Button className="w-full justify-start" onClick={newUpdate} disabled={creating}>
+      <div className="px-3 pb-1 pt-3">
+        <Button variant="brand" className="w-full justify-start" size="sm" onClick={newUpdate} disabled={creating}>
           <Plus />
           New Update
         </Button>
       </div>
-      <nav className="flex-1 space-y-0.5 px-3 py-2" aria-label="Main">
+      <nav className="flex-1 space-y-0.5 px-3 py-3" aria-label="Main">
+        <p className="mb-2 px-2.5 text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground/80">Workspace</p>
         {NAV.map(({ href, label, icon: Icon }) => (
           <Link
             key={href}
@@ -123,11 +126,12 @@ function SidebarBody({
             onClick={onNavigate}
             aria-current={isActive(href) ? "page" : undefined}
             className={cn(
-              "flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm text-sidebar-foreground/75 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground",
-              isActive(href) && "bg-sidebar-accent font-medium text-sidebar-foreground",
+              "flex items-center gap-2.5 rounded-lg border border-transparent px-2.5 py-1.5 text-[13px] text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground",
+              isActive(href) &&
+                "border-sidebar-border bg-sidebar-accent font-medium text-sidebar-foreground shadow-[inset_2px_0_0_0] shadow-brand",
             )}
           >
-            <Icon className="size-4" aria-hidden />
+            <Icon className="size-4 shrink-0 opacity-80" aria-hidden />
             {label}
           </Link>
         ))}

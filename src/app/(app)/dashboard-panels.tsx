@@ -24,19 +24,29 @@ function Panel({
   className,
   title,
   action,
+  variant = "default",
   children,
 }: {
   index: number;
   className?: string;
   title?: React.ReactNode;
   action?: React.ReactNode;
+  variant?: "default" | "featured" | "muted";
   children: React.ReactNode;
 }) {
   return (
-    <section className={cn("dash-enter flex flex-col rounded-2xl border bg-card p-5", className)} style={{ "--i": index } as React.CSSProperties}>
+    <section
+      className={cn(
+        "dash-enter dash-panel flex flex-col p-4",
+        variant === "featured" && "dash-panel-featured",
+        variant === "muted" && "dash-panel-muted",
+        className,
+      )}
+      style={{ "--i": index } as React.CSSProperties}
+    >
       {(title || action) && (
-        <div className="mb-4 flex items-center justify-between gap-3">
-          {title && <h2 className="text-sm font-medium text-muted-foreground">{title}</h2>}
+        <div className="mb-3 flex items-center justify-between gap-3">
+          {title && <h2 className="dash-panel-title">{title}</h2>}
           {action}
         </div>
       )}
@@ -73,7 +83,7 @@ export function UpNextPanel({
   if (!update) {
     const days = daysSince(lastSentAt);
     return (
-      <Panel index={index} className="justify-between lg:col-span-2" title="Up next">
+      <Panel index={index} className="justify-between lg:col-span-2" title="Up next" variant="featured">
         <div className="flex flex-1 flex-col items-start justify-center gap-4 py-4">
           <div className="space-y-1.5">
             <p className="text-xl font-semibold tracking-tight">Nothing in progress</p>
@@ -103,7 +113,7 @@ export function UpNextPanel({
       : null;
 
   return (
-    <Panel index={index} className="lg:col-span-2" title="Up next" action={<StatusBadge status={update.status} />}>
+    <Panel index={index} className="lg:col-span-2" title="Up next" variant="featured" action={<StatusBadge status={update.status} />}>
       <div className="flex flex-1 flex-col justify-between gap-6">
         <div className="space-y-1.5">
           <Link href={`/updates/${update.id}`} className="block text-xl font-semibold tracking-tight hover:underline">
@@ -115,12 +125,15 @@ export function UpNextPanel({
           </p>
         </div>
 
-        <ol className="grid grid-cols-4 gap-2" aria-label="Progress">
+        <ol className="grid grid-cols-4 gap-1.5" aria-label="Progress">
           {UPDATE_STEPS.map((label, i) => (
-            <li key={label} className="space-y-2">
-              <div className="h-1 overflow-hidden rounded-full bg-muted">
+            <li key={label} className="space-y-1.5">
+              <div className="h-1.5 overflow-hidden rounded-full bg-muted/80">
                 <div
-                  className={cn("dash-bar h-full rounded-full", i <= step ? "bg-brand" : "bg-transparent")}
+                  className={cn(
+                    "dash-bar h-full rounded-full",
+                    i <= step ? "bg-brand" : "bg-transparent",
+                  )}
                   style={{ "--i": i } as React.CSSProperties}
                 />
               </div>
@@ -181,12 +194,12 @@ export function CadencePanel({
   const days = daysSince(lastSentAt);
   const max = Math.max(1, ...months.map((m) => m.sends));
   return (
-    <Panel index={index} title="Cadence">
+    <Panel index={index} title="Cadence" variant="muted">
       {days === null ? (
         <p className="text-lg font-semibold tracking-tight">No updates sent yet</p>
       ) : (
         <div className="flex items-baseline gap-2">
-          <span className="text-4xl font-semibold tabular-nums tracking-tight">{days}</span>
+          <span className="stat-value stat-value-lg">{days}</span>
           <span className="text-sm text-muted-foreground">day{days === 1 ? "" : "s"} since last update</span>
         </div>
       )}
@@ -197,7 +210,10 @@ export function CadencePanel({
           {months.map((m, i) => (
             <div key={m.key} className="flex h-full flex-1 items-end">
               <div
-                className={cn("dash-bar-v w-full rounded-sm", m.sends > 0 ? "bg-brand" : "bg-muted")}
+                className={cn(
+                  "dash-bar-v w-full rounded-sm",
+                  m.sends > 0 ? (i === months.length - 1 ? "bg-brand" : "bg-brand/45") : "bg-muted",
+                )}
                 style={{ height: m.sends > 0 ? `${Math.max(30, (m.sends / max) * 100)}%` : "12%", "--i": i } as React.CSSProperties}
               />
             </div>
@@ -231,7 +247,7 @@ export function CadencePanel({
 export function LastSendPanel({ campaign, trend, index }: { campaign: Campaign | null; trend: Campaign[]; index: number }) {
   if (!campaign) {
     return (
-      <Panel index={index} className="lg:col-span-2" title="Last update">
+      <Panel index={index} className="lg:col-span-2" title="Last update" variant="featured">
         <div className="flex flex-1 flex-col items-center justify-center gap-2 py-10 text-center text-sm text-muted-foreground">
           <Send className="size-5" aria-hidden />
           Engagement for your most recent update shows here once it has been sent.
@@ -243,7 +259,7 @@ export function LastSendPanel({ campaign, trend, index }: { campaign: Campaign |
   const rates = campaignRates(campaign.stats);
   const trendRates = trend.map((c) => ({ id: c.id, title: c.title, rate: campaignRates(c.stats).openRate }));
   return (
-    <Panel index={index} className="lg:col-span-2" title="Last update" action={<PanelLink href={`/analytics/${campaign.id}`}>Full report</PanelLink>}>
+    <Panel index={index} className="lg:col-span-2" title="Last update" variant="featured" action={<PanelLink href={`/analytics/${campaign.id}`}>Full report</PanelLink>}>
       <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <Link href={`/analytics/${campaign.id}`} className="text-base font-semibold tracking-tight hover:underline">
           {campaign.title || "Untitled update"}
@@ -261,7 +277,13 @@ export function LastSendPanel({ campaign, trend, index }: { campaign: Campaign |
               <div className="h-2.5 overflow-hidden rounded-full bg-muted" aria-hidden>
                 <div
                   className="dash-bar h-full rounded-full bg-brand"
-                  style={{ width: `${Math.max(s.value > 0 ? 2 : 0, s.share * 100)}%`, opacity: 1 - i * 0.18, "--i": i } as React.CSSProperties}
+                  style={
+                    {
+                      width: `${Math.max(s.value > 0 ? 2 : 0, s.share * 100)}%`,
+                      opacity: 1 - i * 0.15,
+                      "--i": i,
+                    } as React.CSSProperties
+                  }
                 />
               </div>
               <dd className="text-right tabular-nums">
@@ -283,7 +305,10 @@ export function LastSendPanel({ campaign, trend, index }: { campaign: Campaign |
             {trendRates.map((t, i) => (
               <div key={t.id} className="flex h-full flex-1 items-end" title={`${t.title}: ${formatRate(t.rate)}`}>
                 <div
-                  className={cn("dash-bar-v w-full rounded-sm", i === trendRates.length - 1 ? "bg-brand" : "bg-brand/35")}
+                  className={cn(
+                    "dash-bar-v w-full rounded-sm",
+                    i === trendRates.length - 1 ? "bg-brand" : "bg-brand/30",
+                  )}
                   style={{ height: `${Math.max(6, (t.rate ?? 0) * 100)}%`, "--i": i } as React.CSSProperties}
                 />
               </div>
@@ -310,7 +335,7 @@ const HEALTH_COPY: Record<HealthLevel, { label: string; tone: string; dot: strin
 export function HealthPanel({ health, sampled, index }: { health: ReturnType<typeof deliverabilityHealth>; sampled: number; index: number }) {
   const overall = HEALTH_COPY[health.overall];
   return (
-    <Panel index={index} title="Deliverability" action={<PanelLink href="/investors/suppression">Suppression list</PanelLink>}>
+    <Panel index={index} title="Deliverability" variant="muted" action={<PanelLink href="/investors/suppression">Suppression list</PanelLink>}>
       <div className="flex items-center gap-2">
         {health.overall === "healthy" ? (
           <CircleCheck className="size-5 text-success" aria-hidden />
@@ -382,14 +407,20 @@ export function RecentPanel({ updates, index }: { updates: UpdateSummary[]; inde
 
 export function ActivityPanel({ activity, index }: { activity: AuditLog[]; index: number }) {
   return (
-    <Panel index={index} title="Activity">
+    <Panel index={index} title="Activity" variant="muted">
       {activity.length === 0 ? (
         <p className="text-sm text-muted-foreground">No activity yet.</p>
       ) : (
-        <ol className="relative space-y-4 before:absolute before:top-1.5 before:bottom-1.5 before:left-[3.5px] before:w-px before:bg-border">
-          {activity.map((a) => (
-            <li key={a.id} className="relative flex gap-3 text-sm">
-              <span className="relative mt-1 size-2 shrink-0 rounded-full bg-brand/70 ring-4 ring-card" aria-hidden />
+        <ol className="relative space-y-3 before:absolute before:top-1.5 before:bottom-1.5 before:left-[3.5px] before:w-px before:bg-border">
+          {activity.map((a, i) => (
+            <li key={a.id} className="relative flex gap-3 text-[13px]">
+              <span
+                className={cn(
+                  "relative mt-1 size-2 shrink-0 rounded-full ring-4 ring-card",
+                  i === 0 ? "bg-brand" : "bg-brand/55",
+                )}
+                aria-hidden
+              />
               <div className="min-w-0">
                 <p className="leading-snug">{a.summary}</p>
                 <p className="text-xs text-muted-foreground">
