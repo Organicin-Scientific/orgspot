@@ -7,7 +7,13 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { api, errorMessage } from "@/lib/api-client";
 
-export function NewUpdateButton({ label = "New update", variant = "default" }: { label?: string; variant?: "default" | "outline" }) {
+export function NewUpdateButton({
+  label = "New update",
+  variant = "brand",
+}: {
+  label?: string;
+  variant?: "default" | "outline" | "brand";
+}) {
   const router = useRouter();
   const [creating, setCreating] = useState(false);
 

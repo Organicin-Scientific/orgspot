@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { BrandMark } from "@/components/brand-mark";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { useTheme } from "next-themes";
@@ -67,7 +68,8 @@ export function AppShell({ email, liveSending, environment, children }: ShellPro
           <Button variant="ghost" size="icon" onClick={() => setOpen(true)} aria-label="Open navigation">
             <Menu />
           </Button>
-          <span className="font-semibold">Investor Updates</span>
+          <BrandMark size={24} className="shrink-0" />
+          <span className="truncate text-sm font-semibold">Investor Updates</span>
         </header>
         <main className="app-canvas flex-1">{children}</main>
       </div>
@@ -103,14 +105,14 @@ function SidebarBody({
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-14 items-center gap-2.5 border-b border-sidebar-border px-4">
-        <div className="flex size-7 items-center justify-center rounded-lg bg-brand text-[13px] font-bold text-brand-foreground shadow-[0_0_20px_-4px] shadow-brand/50">O</div>
+        <BrandMark size={28} />
         <div className="min-w-0 leading-tight">
           <div className="truncate text-sm font-semibold tracking-tight">Organicin Scientific</div>
           <div className="text-[11px] text-muted-foreground">Investor Updates</div>
         </div>
       </div>
       <div className="px-3 pb-1 pt-3">
-        <Button className="w-full justify-start shadow-sm" size="sm" onClick={newUpdate} disabled={creating}>
+        <Button variant="brand" className="w-full justify-start" size="sm" onClick={newUpdate} disabled={creating}>
           <Plus />
           New Update
         </Button>

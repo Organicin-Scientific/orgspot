@@ -24,16 +24,26 @@ function Panel({
   className,
   title,
   action,
+  variant = "default",
   children,
 }: {
   index: number;
   className?: string;
   title?: React.ReactNode;
   action?: React.ReactNode;
+  variant?: "default" | "featured" | "muted";
   children: React.ReactNode;
 }) {
   return (
-    <section className={cn("dash-enter dash-panel flex flex-col p-4", className)} style={{ "--i": index } as React.CSSProperties}>
+    <section
+      className={cn(
+        "dash-enter dash-panel flex flex-col p-4",
+        variant === "featured" && "dash-panel-featured",
+        variant === "muted" && "dash-panel-muted",
+        className,
+      )}
+      style={{ "--i": index } as React.CSSProperties}
+    >
       {(title || action) && (
         <div className="mb-3 flex items-center justify-between gap-3">
           {title && <h2 className="dash-panel-title">{title}</h2>}
@@ -73,7 +83,7 @@ export function UpNextPanel({
   if (!update) {
     const days = daysSince(lastSentAt);
     return (
-      <Panel index={index} className="justify-between lg:col-span-2" title="Up next">
+      <Panel index={index} className="justify-between lg:col-span-2" title="Up next" variant="featured">
         <div className="flex flex-1 flex-col items-start justify-center gap-4 py-4">
           <div className="space-y-1.5">
             <p className="text-xl font-semibold tracking-tight">Nothing in progress</p>
@@ -103,7 +113,7 @@ export function UpNextPanel({
       : null;
 
   return (
-    <Panel index={index} className="lg:col-span-2" title="Up next" action={<StatusBadge status={update.status} />}>
+    <Panel index={index} className="lg:col-span-2" title="Up next" variant="featured" action={<StatusBadge status={update.status} />}>
       <div className="flex flex-1 flex-col justify-between gap-6">
         <div className="space-y-1.5">
           <Link href={`/updates/${update.id}`} className="block text-xl font-semibold tracking-tight hover:underline">
@@ -184,12 +194,12 @@ export function CadencePanel({
   const days = daysSince(lastSentAt);
   const max = Math.max(1, ...months.map((m) => m.sends));
   return (
-    <Panel index={index} title="Cadence">
+    <Panel index={index} title="Cadence" variant="muted">
       {days === null ? (
         <p className="text-lg font-semibold tracking-tight">No updates sent yet</p>
       ) : (
         <div className="flex items-baseline gap-2">
-          <span className="text-4xl font-semibold tabular-nums tracking-tight">{days}</span>
+          <span className="stat-value stat-value-lg">{days}</span>
           <span className="text-sm text-muted-foreground">day{days === 1 ? "" : "s"} since last update</span>
         </div>
       )}
@@ -237,7 +247,7 @@ export function CadencePanel({
 export function LastSendPanel({ campaign, trend, index }: { campaign: Campaign | null; trend: Campaign[]; index: number }) {
   if (!campaign) {
     return (
-      <Panel index={index} className="lg:col-span-2" title="Last update">
+      <Panel index={index} className="lg:col-span-2" title="Last update" variant="featured">
         <div className="flex flex-1 flex-col items-center justify-center gap-2 py-10 text-center text-sm text-muted-foreground">
           <Send className="size-5" aria-hidden />
           Engagement for your most recent update shows here once it has been sent.
@@ -249,7 +259,7 @@ export function LastSendPanel({ campaign, trend, index }: { campaign: Campaign |
   const rates = campaignRates(campaign.stats);
   const trendRates = trend.map((c) => ({ id: c.id, title: c.title, rate: campaignRates(c.stats).openRate }));
   return (
-    <Panel index={index} className="lg:col-span-2" title="Last update" action={<PanelLink href={`/analytics/${campaign.id}`}>Full report</PanelLink>}>
+    <Panel index={index} className="lg:col-span-2" title="Last update" variant="featured" action={<PanelLink href={`/analytics/${campaign.id}`}>Full report</PanelLink>}>
       <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <Link href={`/analytics/${campaign.id}`} className="text-base font-semibold tracking-tight hover:underline">
           {campaign.title || "Untitled update"}
@@ -325,7 +335,7 @@ const HEALTH_COPY: Record<HealthLevel, { label: string; tone: string; dot: strin
 export function HealthPanel({ health, sampled, index }: { health: ReturnType<typeof deliverabilityHealth>; sampled: number; index: number }) {
   const overall = HEALTH_COPY[health.overall];
   return (
-    <Panel index={index} title="Deliverability" action={<PanelLink href="/investors/suppression">Suppression list</PanelLink>}>
+    <Panel index={index} title="Deliverability" variant="muted" action={<PanelLink href="/investors/suppression">Suppression list</PanelLink>}>
       <div className="flex items-center gap-2">
         {health.overall === "healthy" ? (
           <CircleCheck className="size-5 text-success" aria-hidden />
@@ -397,7 +407,7 @@ export function RecentPanel({ updates, index }: { updates: UpdateSummary[]; inde
 
 export function ActivityPanel({ activity, index }: { activity: AuditLog[]; index: number }) {
   return (
-    <Panel index={index} title="Activity">
+    <Panel index={index} title="Activity" variant="muted">
       {activity.length === 0 ? (
         <p className="text-sm text-muted-foreground">No activity yet.</p>
       ) : (

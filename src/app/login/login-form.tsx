@@ -15,7 +15,8 @@ import {
 } from "firebase/auth";
 import { FirebaseError } from "firebase/app";
 import QRCode from "qrcode";
-import { KeyRound, Loader2, ShieldCheck } from "lucide-react";
+import { KeyRound, Loader2 } from "lucide-react";
+import { BrandMark } from "@/components/brand-mark";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -161,9 +162,7 @@ export function LoginForm({
   return (
     <Card className="w-full max-w-sm">
       <CardHeader className="space-y-3">
-        <div className="flex size-10 items-center justify-center rounded-lg bg-brand text-brand-foreground">
-          <ShieldCheck className="size-5" aria-hidden />
-        </div>
+        <BrandMark size={40} />
         <div className="space-y-1">
           <CardTitle className="text-xl">
             {step.kind === "start" ? "Investor Updates" : step.kind === "enroll" ? "Set up two-step verification" : "Two-step verification"}

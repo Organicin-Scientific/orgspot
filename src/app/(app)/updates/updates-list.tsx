@@ -150,19 +150,19 @@ export function UpdatesList({ initialStatus }: { initialStatus: string }) {
         }
       />
       <div className="space-y-4 px-6 py-5">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="toolbar-shell">
           <Tabs value={status} onValueChange={setStatus}>
-            <TabsList>
+            <TabsList className="h-8">
               {TABS.map(([k, label]) => (
-                <TabsTrigger key={k} value={k}>
+                <TabsTrigger key={k} value={k} className="text-xs">
                   {label}
                 </TabsTrigger>
               ))}
             </TabsList>
           </Tabs>
-          <div className="relative sm:w-72">
+          <div className="relative w-full sm:w-72">
             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by title or subject" className="pl-8" aria-label="Search updates" />
+            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by title or subject" className="h-8 pl-8" aria-label="Search updates" />
           </div>
         </div>
 

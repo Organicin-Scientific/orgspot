@@ -118,10 +118,8 @@ function Summary({
   title?: string;
   accent?: boolean;
 }) {
-  const accentBar = accent ? "bg-brand" : "bg-border";
   return (
-    <div className="kpi-card relative overflow-hidden" title={title}>
-      <div className={cn("absolute inset-x-0 top-0 h-0.5", accentBar)} aria-hidden />
+    <div className={cn("kpi-card", accent && "kpi-card-emphasis")} title={title}>
       <div className="dash-panel-title">{label}</div>
       <div className="kpi-value mt-1.5">{value}</div>
       <div className="mt-1 truncate text-[11px] text-muted-foreground">{hint}</div>
