@@ -37,9 +37,9 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
           <>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <Summary label="Emails accepted" value={formatNumber(totals.accepted)} hint={`Across ${page.items.length} update${page.items.length === 1 ? "" : "s"} below`} />
-              <Summary label="Delivery rate" value={formatRate(totalRates.deliveryRate)} hint={`${formatNumber(totals.delivered)} delivered ÷ ${formatNumber(totals.accepted)} accepted`} title={RATE_DEFINITIONS.deliveryRate} accent="brand" />
-              <Summary label="Open rate (estimate)" value={formatRate(totalRates.openRate)} hint={`${formatNumber(totals.opened)} ÷ ${formatNumber(totals.delivered)} delivered`} title={RATE_DEFINITIONS.openRate} accent="violet" />
-              <Summary label="Click rate" value={formatRate(totalRates.clickRate)} hint={`${formatNumber(totals.clicked)} ÷ ${formatNumber(totals.delivered)} delivered`} title={RATE_DEFINITIONS.clickRate} accent="cyan" />
+              <Summary label="Delivery rate" value={formatRate(totalRates.deliveryRate)} hint={`${formatNumber(totals.delivered)} delivered ÷ ${formatNumber(totals.accepted)} accepted`} title={RATE_DEFINITIONS.deliveryRate} accent />
+              <Summary label="Open rate (estimate)" value={formatRate(totalRates.openRate)} hint={`${formatNumber(totals.opened)} ÷ ${formatNumber(totals.delivered)} delivered`} title={RATE_DEFINITIONS.openRate} />
+              <Summary label="Click rate" value={formatRate(totalRates.clickRate)} hint={`${formatNumber(totals.clicked)} ÷ ${formatNumber(totals.delivered)} delivered`} title={RATE_DEFINITIONS.clickRate} />
             </div>
 
             <div className="data-table-shell">
@@ -116,10 +116,9 @@ function Summary({
   value: string;
   hint: string;
   title?: string;
-  accent?: "brand" | "violet" | "cyan";
+  accent?: boolean;
 }) {
-  const accentBar =
-    accent === "violet" ? "bg-chart-2" : accent === "cyan" ? "bg-chart-3" : accent === "brand" ? "bg-brand" : "bg-transparent";
+  const accentBar = accent ? "bg-brand" : "bg-border";
   return (
     <div className="kpi-card relative overflow-hidden" title={title}>
       <div className={cn("absolute inset-x-0 top-0 h-0.5", accentBar)} aria-hidden />

@@ -122,7 +122,7 @@ export function UpNextPanel({
                 <div
                   className={cn(
                     "dash-bar h-full rounded-full",
-                    i <= step ? (i % 2 === 0 ? "bg-brand" : "bg-chart-2") : "bg-transparent",
+                    i <= step ? "bg-brand" : "bg-transparent",
                   )}
                   style={{ "--i": i } as React.CSSProperties}
                 />
@@ -202,7 +202,7 @@ export function CadencePanel({
               <div
                 className={cn(
                   "dash-bar-v w-full rounded-sm",
-                  m.sends > 0 ? (i % 2 === 0 ? "bg-brand" : "bg-chart-2") : "bg-muted",
+                  m.sends > 0 ? (i === months.length - 1 ? "bg-brand" : "bg-brand/45") : "bg-muted",
                 )}
                 style={{ height: m.sends > 0 ? `${Math.max(30, (m.sends / max) * 100)}%` : "12%", "--i": i } as React.CSSProperties}
               />
@@ -266,12 +266,11 @@ export function LastSendPanel({ campaign, trend, index }: { campaign: Campaign |
               <dt className="text-muted-foreground">{s.label}</dt>
               <div className="h-2.5 overflow-hidden rounded-full bg-muted" aria-hidden>
                 <div
-                  className="dash-bar h-full rounded-full"
+                  className="dash-bar h-full rounded-full bg-brand"
                   style={
                     {
                       width: `${Math.max(s.value > 0 ? 2 : 0, s.share * 100)}%`,
-                      backgroundColor: i === 0 ? "var(--brand)" : i === 1 ? "var(--chart-2)" : i === 2 ? "var(--chart-3)" : "var(--chart-4)",
-                      opacity: 1 - i * 0.08,
+                      opacity: 1 - i * 0.15,
                       "--i": i,
                     } as React.CSSProperties
                   }
@@ -298,7 +297,7 @@ export function LastSendPanel({ campaign, trend, index }: { campaign: Campaign |
                 <div
                   className={cn(
                     "dash-bar-v w-full rounded-sm",
-                    i === trendRates.length - 1 ? "bg-chart-2" : "bg-chart-2/30",
+                    i === trendRates.length - 1 ? "bg-brand" : "bg-brand/30",
                   )}
                   style={{ height: `${Math.max(6, (t.rate ?? 0) * 100)}%`, "--i": i } as React.CSSProperties}
                 />
@@ -408,7 +407,7 @@ export function ActivityPanel({ activity, index }: { activity: AuditLog[]; index
               <span
                 className={cn(
                   "relative mt-1 size-2 shrink-0 rounded-full ring-4 ring-card",
-                  i % 3 === 0 ? "bg-brand" : i % 3 === 1 ? "bg-chart-2" : "bg-chart-3",
+                  i === 0 ? "bg-brand" : "bg-brand/55",
                 )}
                 aria-hidden
               />
