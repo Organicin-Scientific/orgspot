@@ -14,11 +14,16 @@ export function PageHeader({
   children?: React.ReactNode;
 }) {
   return (
-    <div className={cn("flex flex-col gap-4 border-b px-6 py-5 sm:flex-row sm:items-end sm:justify-between", className)}>
-      <div className="min-w-0 space-y-1">
+    <div
+      className={cn(
+        "chrome flex flex-col gap-3 border-b border-border/80 px-6 py-4 sm:flex-row sm:items-end sm:justify-between",
+        className,
+      )}
+    >
+      <div className="min-w-0 space-y-0.5">
         {children}
-        <h1 className="truncate text-xl font-semibold tracking-tight">{title}</h1>
-        {description && <p className="text-sm text-muted-foreground">{description}</p>}
+        <h1 className="truncate text-lg font-semibold tracking-tight sm:text-xl">{title}</h1>
+        {description && <p className="text-[13px] leading-snug text-muted-foreground">{description}</p>}
       </div>
       {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -26,7 +31,7 @@ export function PageHeader({
 }
 
 export function PageBody({ className, children }: { className?: string; children: React.ReactNode }) {
-  return <div className={cn("space-y-6 px-6 py-6", className)}>{children}</div>;
+  return <div className={cn("space-y-4 px-6 py-5", className)}>{children}</div>;
 }
 
 export function EmptyState({

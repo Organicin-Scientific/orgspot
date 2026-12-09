@@ -41,10 +41,12 @@ export default async function DashboardPage() {
   const months = sendsByMonth(campaigns);
   const recent = updates.items.filter((u) => u.id !== upNext?.id).slice(0, 5);
 
+  const audienceLine = `${active.toLocaleString()} active · ${total.toLocaleString()} contacts · ${completed.length} sent`;
+
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6 px-6 py-8">
-      <header className="dash-enter flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between" style={{ "--i": 0 } as React.CSSProperties}>
-        <DashboardGreeting name={firstNameFromEmail(session.email)} />
+    <div className="mx-auto w-full max-w-7xl space-y-5 px-6 py-6">
+      <header className="dash-enter flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between" style={{ "--i": 0 } as React.CSSProperties}>
+        <DashboardGreeting name={firstNameFromEmail(session.email)} meta={audienceLine} />
         <div className="flex gap-2">
           <Button asChild variant="outline" className="pressable">
             <Link href="/investors">
@@ -74,7 +76,7 @@ export default async function DashboardPage() {
         </div>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid gap-3 lg:grid-cols-3">
         <UpNextPanel update={upNext} campaign={upNextCampaign} lastSentAt={lastSentAt} index={1} />
         <CadencePanel
           lastSentAt={lastSentAt}

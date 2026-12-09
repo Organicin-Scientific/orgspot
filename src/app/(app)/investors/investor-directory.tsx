@@ -263,10 +263,10 @@ export function InvestorDirectory({
           </div>
         )}
 
-        <div className="overflow-hidden rounded-xl border">
+        <div className="data-table-shell">
           <Table>
             <TableHeader>
-              <TableRow className="bg-muted/40 hover:bg-muted/40">
+              <TableRow className="hover:bg-transparent">
                 <TableHead className="w-10">
                   <Checkbox checked={allOnPage} onCheckedChange={toggleAll} aria-label="Select all on this page" disabled={!items.length} />
                 </TableHead>

@@ -33,10 +33,10 @@ function Panel({
   children: React.ReactNode;
 }) {
   return (
-    <section className={cn("dash-enter flex flex-col rounded-2xl border bg-card p-5", className)} style={{ "--i": index } as React.CSSProperties}>
+    <section className={cn("dash-enter dash-panel flex flex-col p-4", className)} style={{ "--i": index } as React.CSSProperties}>
       {(title || action) && (
-        <div className="mb-4 flex items-center justify-between gap-3">
-          {title && <h2 className="text-sm font-medium text-muted-foreground">{title}</h2>}
+        <div className="mb-3 flex items-center justify-between gap-3">
+          {title && <h2 className="dash-panel-title">{title}</h2>}
           {action}
         </div>
       )}
@@ -115,12 +115,15 @@ export function UpNextPanel({
           </p>
         </div>
 
-        <ol className="grid grid-cols-4 gap-2" aria-label="Progress">
+        <ol className="grid grid-cols-4 gap-1.5" aria-label="Progress">
           {UPDATE_STEPS.map((label, i) => (
-            <li key={label} className="space-y-2">
-              <div className="h-1 overflow-hidden rounded-full bg-muted">
+            <li key={label} className="space-y-1.5">
+              <div className="h-1.5 overflow-hidden rounded-full bg-muted/80">
                 <div
-                  className={cn("dash-bar h-full rounded-full", i <= step ? "bg-brand" : "bg-transparent")}
+                  className={cn(
+                    "dash-bar h-full rounded-full",
+                    i <= step ? (i % 2 === 0 ? "bg-brand" : "bg-chart-2") : "bg-transparent",
+                  )}
                   style={{ "--i": i } as React.CSSProperties}
                 />
               </div>
@@ -197,7 +200,10 @@ export function CadencePanel({
           {months.map((m, i) => (
             <div key={m.key} className="flex h-full flex-1 items-end">
               <div
-                className={cn("dash-bar-v w-full rounded-sm", m.sends > 0 ? "bg-brand" : "bg-muted")}
+                className={cn(
+                  "dash-bar-v w-full rounded-sm",
+                  m.sends > 0 ? (i % 2 === 0 ? "bg-brand" : "bg-chart-2") : "bg-muted",
+                )}
                 style={{ height: m.sends > 0 ? `${Math.max(30, (m.sends / max) * 100)}%` : "12%", "--i": i } as React.CSSProperties}
               />
             </div>
@@ -260,8 +266,15 @@ export function LastSendPanel({ campaign, trend, index }: { campaign: Campaign |
               <dt className="text-muted-foreground">{s.label}</dt>
               <div className="h-2.5 overflow-hidden rounded-full bg-muted" aria-hidden>
                 <div
-                  className="dash-bar h-full rounded-full bg-brand"
-                  style={{ width: `${Math.max(s.value > 0 ? 2 : 0, s.share * 100)}%`, opacity: 1 - i * 0.18, "--i": i } as React.CSSProperties}
+                  className="dash-bar h-full rounded-full"
+                  style={
+                    {
+                      width: `${Math.max(s.value > 0 ? 2 : 0, s.share * 100)}%`,
+                      backgroundColor: i === 0 ? "var(--brand)" : i === 1 ? "var(--chart-2)" : i === 2 ? "var(--chart-3)" : "var(--chart-4)",
+                      opacity: 1 - i * 0.08,
+                      "--i": i,
+                    } as React.CSSProperties
+                  }
                 />
               </div>
               <dd className="text-right tabular-nums">
@@ -283,7 +296,10 @@ export function LastSendPanel({ campaign, trend, index }: { campaign: Campaign |
             {trendRates.map((t, i) => (
               <div key={t.id} className="flex h-full flex-1 items-end" title={`${t.title}: ${formatRate(t.rate)}`}>
                 <div
-                  className={cn("dash-bar-v w-full rounded-sm", i === trendRates.length - 1 ? "bg-brand" : "bg-brand/35")}
+                  className={cn(
+                    "dash-bar-v w-full rounded-sm",
+                    i === trendRates.length - 1 ? "bg-chart-2" : "bg-chart-2/30",
+                  )}
                   style={{ height: `${Math.max(6, (t.rate ?? 0) * 100)}%`, "--i": i } as React.CSSProperties}
                 />
               </div>
@@ -386,10 +402,16 @@ export function ActivityPanel({ activity, index }: { activity: AuditLog[]; index
       {activity.length === 0 ? (
         <p className="text-sm text-muted-foreground">No activity yet.</p>
       ) : (
-        <ol className="relative space-y-4 before:absolute before:top-1.5 before:bottom-1.5 before:left-[3.5px] before:w-px before:bg-border">
-          {activity.map((a) => (
-            <li key={a.id} className="relative flex gap-3 text-sm">
-              <span className="relative mt-1 size-2 shrink-0 rounded-full bg-brand/70 ring-4 ring-card" aria-hidden />
+        <ol className="relative space-y-3 before:absolute before:top-1.5 before:bottom-1.5 before:left-[3.5px] before:w-px before:bg-border">
+          {activity.map((a, i) => (
+            <li key={a.id} className="relative flex gap-3 text-[13px]">
+              <span
+                className={cn(
+                  "relative mt-1 size-2 shrink-0 rounded-full ring-4 ring-card",
+                  i % 3 === 0 ? "bg-brand" : i % 3 === 1 ? "bg-chart-2" : "bg-chart-3",
+                )}
+                aria-hidden
+              />
               <div className="min-w-0">
                 <p className="leading-snug">{a.summary}</p>
                 <p className="text-xs text-muted-foreground">

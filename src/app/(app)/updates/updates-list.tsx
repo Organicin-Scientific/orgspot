@@ -180,10 +180,10 @@ export function UpdatesList({ initialStatus }: { initialStatus: string }) {
             }
           />
         ) : (
-          <div className="overflow-hidden rounded-xl border">
+          <div className="data-table-shell">
             <Table>
               <TableHeader>
-                <TableRow className="bg-muted/40 hover:bg-muted/40">
+                <TableRow className="hover:bg-transparent">
                   <TableHead>Title</TableHead>
                   <TableHead className="hidden md:table-cell">Subject</TableHead>
                   <TableHead>Status</TableHead>
