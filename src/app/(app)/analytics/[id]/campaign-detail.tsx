@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -121,6 +121,7 @@ export function CampaignDetail({
   const [emailOpen, setEmailOpen] = useState(false);
   const [filter, setFilter] = useState<RecipientListFilter>(initialFilter);
   const [recipientQ, setRecipientQ] = useState(initialRecipientQ);
+  const [debouncedRecipientQ, setDebouncedRecipientQ] = useState(initialRecipientQ.trim());
   const recipientsRef = useRef<HTMLDivElement>(null);
   const c = detail.campaign;
   const s = c.stats;
@@ -146,11 +147,16 @@ export function CampaignDetail({
   }, [inProgress]);
 
   useEffect(() => {
-    const params = recipientListSearchParams(filter, recipientQ);
+    const t = setTimeout(() => setDebouncedRecipientQ(recipientQ.trim()), 250);
+    return () => clearTimeout(t);
+  }, [recipientQ]);
+
+  useEffect(() => {
+    const params = recipientListSearchParams(filter, debouncedRecipientQ);
     const qs = params.toString();
     const url = qs ? `/analytics/${initial.id}?${qs}` : `/analytics/${initial.id}`;
     window.history.replaceState(null, "", url);
-  }, [filter, recipientQ, initial.id]);
+  }, [filter, debouncedRecipientQ, initial.id]);
 
   const applyFilter = useCallback((next: RecipientListFilter, scroll = true) => {
     setFilter(next);
@@ -390,7 +396,8 @@ export function CampaignDetail({
             campaignId={c.id}
             stats={s}
             filter={filter}
-            initialQ={recipientQ}
+            q={recipientQ}
+            debouncedQ={debouncedRecipientQ}
             onQChange={setRecipientQ}
             onFilterChange={(next) => applyFilter(next, false)}
             refreshKey={processed + s.delivered + s.opened}
@@ -512,7 +519,8 @@ function Recipients({
   campaignId,
   stats,
   filter,
-  initialQ,
+  q,
+  debouncedQ,
   onQChange,
   onFilterChange,
   refreshKey,
@@ -520,33 +528,22 @@ function Recipients({
   campaignId: string;
   stats: Campaign["stats"];
   filter: RecipientListFilter;
-  initialQ: string;
+  q: string;
+  debouncedQ: string;
   onQChange: (q: string) => void;
   onFilterChange: (f: RecipientListFilter) => void;
   refreshKey: number;
 }) {
-  const [q, setQ] = useState(initialQ);
-  const [debouncedQ, setDebouncedQ] = useState(initialQ.trim());
   const filterKey = `${selectValue(filter)}:${debouncedQ}`;
   const [pager, setPager] = useState<{ key: string; cursors: (string | null)[] }>({ key: filterKey, cursors: [null] });
-  const cursors = pager.key === filterKey ? pager.cursors : [null];
+  const cursors = useMemo(
+    () => (pager.key === filterKey ? pager.cursors : [null]),
+    [pager.key, pager.cursors, filterKey],
+  );
   const setCursors = (fn: (c: (string | null)[]) => (string | null)[]) =>
     setPager({ key: filterKey, cursors: fn(cursors) });
   const [page, setPage] = useState<Page<CampaignRecipient> | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
-
-  useEffect(() => {
-    setQ(initialQ);
-  }, [initialQ]);
-
-  useEffect(() => {
-    const t = setTimeout(() => setDebouncedQ(q.trim()), 250);
-    return () => clearTimeout(t);
-  }, [q]);
-
-  useEffect(() => {
-    onQChange(debouncedQ);
-  }, [debouncedQ, onQChange]);
 
   useEffect(() => {
     const p = recipientListSearchParams(filter, debouncedQ);
@@ -597,7 +594,7 @@ function Recipients({
             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={q}
-              onChange={(e) => setQ(e.target.value)}
+              onChange={(e) => onQChange(e.target.value)}
               placeholder="Search name, email, or organization"
               className="h-8 pl-8"
               aria-label="Search recipients"
