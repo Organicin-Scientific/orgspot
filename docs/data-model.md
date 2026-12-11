@@ -130,6 +130,7 @@ Prepared send snapshot and aggregate stats.
 | `investorId` | string (document id = investor id) |
 | `email`, `emailNormalized` | string |
 | `firstName`, `lastName`, `organization` | string |
+| `searchTokens` | string[] (prefix tokens for recipient search in analytics) |
 | `sortKey` | string |
 | `status` | see `RECIPIENT_STATUSES` |
 | `attempts` | number |

@@ -125,6 +125,14 @@ export function filterToSearchParams(filter: RecipientListFilter): URLSearchPara
   return p;
 }
 
+/** Recipient list/export query string from drill-down filter plus optional name search. */
+export function recipientListSearchParams(filter: RecipientListFilter, q?: string): URLSearchParams {
+  const p = filterToSearchParams(filter);
+  const term = q?.trim();
+  if (term) p.set("q", term);
+  return p;
+}
+
 export const RATE_DEFINITIONS: Record<keyof CampaignRates, string> = {
   deliveryRate: "Recipients with a delivered event ÷ messages accepted by the email provider",
   bounceRate: "Recipients with a bounce ÷ messages accepted by the email provider",

@@ -43,7 +43,7 @@ export const GET = withAdmin<{ id: string }>(
     const stream = new ReadableStream({
       async start(controller) {
         controller.enqueue(encoder.encode("\uFEFF" + HEADER.join(",") + "\r\n"));
-        for await (const r of iterateRecipients(params.id, { status: q.status, engagement: q.engagement })) {
+        for await (const r of iterateRecipients(params.id, { status: q.status, engagement: q.engagement, q: q.q })) {
           const row = [
             r.firstName,
             r.lastName,
@@ -65,11 +65,12 @@ export const GET = withAdmin<{ id: string }>(
           count++;
         }
         controller.close();
-        const filterSummary = q.engagement
-          ? `engagement=${q.engagement}`
-          : q.status
-            ? `status=${q.status}`
-            : "all";
+        const filterSummary = [
+          q.engagement ? `engagement=${q.engagement}` : q.status ? `status=${q.status}` : "all",
+          q.q?.trim() ? `q=${q.q.trim()}` : null,
+        ]
+          .filter(Boolean)
+          .join(",");
         await audit({
           actorEmail: session.email,
           action: "campaign.recipients.export",

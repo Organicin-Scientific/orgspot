@@ -5,6 +5,7 @@ import { RECIPIENT_STATUSES } from "@/lib/types";
 const recipientFilterFields = {
   status: z.enum(RECIPIENT_STATUSES).optional(),
   engagement: z.enum(ENGAGEMENT_FILTERS).optional(),
+  q: z.string().max(200).optional(),
 };
 
 function exclusiveStatusEngagement<T extends { status?: string; engagement?: string }>(
