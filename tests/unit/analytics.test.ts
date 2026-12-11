@@ -8,6 +8,7 @@ import {
   formatRate,
   investigationRows,
   parseRecipientFilter,
+  recipientListSearchParams,
   ratio,
 } from "../../src/lib/analytics";
 import type { CampaignStats } from "../../src/lib/types";
@@ -155,6 +156,19 @@ describe("parseRecipientFilter", () => {
       engagement: "clicked",
     });
     expect(parseRecipientFilter({ status: "nope" })).toEqual({ type: "all" });
+  });
+});
+
+describe("recipientListSearchParams", () => {
+  it("includes status filter and trimmed search query", () => {
+    const p = recipientListSearchParams({ type: "status", status: "delivered" }, "  acme ");
+    expect(p.get("status")).toBe("delivered");
+    expect(p.get("q")).toBe("acme");
+  });
+
+  it("omits empty search", () => {
+    const p = recipientListSearchParams({ type: "all" }, "   ");
+    expect(p.toString()).toBe("");
   });
 });
 

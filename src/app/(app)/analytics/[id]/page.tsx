@@ -17,5 +17,5 @@ export default async function CampaignPage({
   const campaign = await getCampaign(id);
   if (!campaign) notFound();
   const initialFilter = parseRecipientFilter({ status: sp.status, engagement: sp.engagement });
-  return <CampaignDetail initial={campaign} initialFilter={initialFilter} />;
+  return <CampaignDetail initial={campaign} initialFilter={initialFilter} initialRecipientQ={sp.q ?? ""} />;
 }

@@ -19,6 +19,7 @@ import { GMAIL_CLIP_BYTES, renderUpdateEmail } from "../email/render";
 import { db } from "../firebase-admin";
 import { badRequest, conflict, notFound, precondition } from "../http/errors";
 import { writeFile, type StoredAsset } from "../storage";
+import { searchTokens } from "../db/investors";
 import { campaignsCol, recipientsCol, snapshotPaths } from "./repo";
 
 export const MAX_RECIPIENTS = 10_000;
@@ -220,6 +221,7 @@ export async function prepareCampaign(updateId: string, sel: AudienceSelection, 
         firstName: inv.firstName,
         lastName: inv.lastName,
         organization: inv.organization,
+        searchTokens: searchTokens(inv),
         sortKey: `${inv.lastName.toLowerCase()}\u0000${inv.firstName.toLowerCase()}\u0000${inv.id}`,
         status: "queued",
         attempts: 0,

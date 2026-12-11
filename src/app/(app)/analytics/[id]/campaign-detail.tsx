@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -11,6 +11,7 @@ import {
   FlaskConical,
   Loader2,
   Mail,
+  Search,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -24,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
+import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { api, errorMessage } from "@/lib/api-client";
@@ -32,7 +34,7 @@ import {
   deliveryComposition,
   filterCount,
   filterLabel,
-  filterToSearchParams,
+  recipientListSearchParams,
   formatRate,
   investigationRows,
   RATE_DEFINITIONS,
@@ -104,9 +106,11 @@ function parseSelectValue(v: string): RecipientListFilter {
 export function CampaignDetail({
   initial,
   initialFilter = { type: "all" },
+  initialRecipientQ = "",
 }: {
   initial: Campaign;
   initialFilter?: RecipientListFilter;
+  initialRecipientQ?: string;
 }) {
   const [detail, setDetail] = useState<Detail>({
     campaign: initial,
@@ -116,6 +120,8 @@ export function CampaignDetail({
   });
   const [emailOpen, setEmailOpen] = useState(false);
   const [filter, setFilter] = useState<RecipientListFilter>(initialFilter);
+  const [recipientQ, setRecipientQ] = useState(initialRecipientQ);
+  const [debouncedRecipientQ, setDebouncedRecipientQ] = useState(initialRecipientQ.trim());
   const recipientsRef = useRef<HTMLDivElement>(null);
   const c = detail.campaign;
   const s = c.stats;
@@ -141,11 +147,16 @@ export function CampaignDetail({
   }, [inProgress]);
 
   useEffect(() => {
-    const params = filterToSearchParams(filter);
+    const t = setTimeout(() => setDebouncedRecipientQ(recipientQ.trim()), 250);
+    return () => clearTimeout(t);
+  }, [recipientQ]);
+
+  useEffect(() => {
+    const params = recipientListSearchParams(filter, debouncedRecipientQ);
     const qs = params.toString();
     const url = qs ? `/analytics/${initial.id}?${qs}` : `/analytics/${initial.id}`;
     window.history.replaceState(null, "", url);
-  }, [filter, initial.id]);
+  }, [filter, debouncedRecipientQ, initial.id]);
 
   const applyFilter = useCallback((next: RecipientListFilter, scroll = true) => {
     setFilter(next);
@@ -385,6 +396,9 @@ export function CampaignDetail({
             campaignId={c.id}
             stats={s}
             filter={filter}
+            q={recipientQ}
+            debouncedQ={debouncedRecipientQ}
+            onQChange={setRecipientQ}
             onFilterChange={(next) => applyFilter(next, false)}
             refreshKey={processed + s.delivered + s.opened}
           />
@@ -505,21 +519,34 @@ function Recipients({
   campaignId,
   stats,
   filter,
+  q,
+  debouncedQ,
+  onQChange,
   onFilterChange,
   refreshKey,
 }: {
   campaignId: string;
   stats: Campaign["stats"];
   filter: RecipientListFilter;
+  q: string;
+  debouncedQ: string;
+  onQChange: (q: string) => void;
   onFilterChange: (f: RecipientListFilter) => void;
   refreshKey: number;
 }) {
-  const [cursors, setCursors] = useState<(string | null)[]>([null]);
+  const filterKey = `${selectValue(filter)}:${debouncedQ}`;
+  const [pager, setPager] = useState<{ key: string; cursors: (string | null)[] }>({ key: filterKey, cursors: [null] });
+  const cursors = useMemo(
+    () => (pager.key === filterKey ? pager.cursors : [null]),
+    [pager.key, pager.cursors, filterKey],
+  );
+  const setCursors = (fn: (c: (string | null)[]) => (string | null)[]) =>
+    setPager({ key: filterKey, cursors: fn(cursors) });
   const [page, setPage] = useState<Page<CampaignRecipient> | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
 
   useEffect(() => {
-    const p = filterToSearchParams(filter);
+    const p = recipientListSearchParams(filter, debouncedQ);
     const cursor = cursors[cursors.length - 1];
     if (cursor) p.set("cursor", cursor);
     let cancelled = false;
@@ -529,10 +556,11 @@ function Recipients({
     return () => {
       cancelled = true;
     };
-  }, [campaignId, filter, cursors, refreshKey]);
+  }, [campaignId, filter, debouncedQ, cursors, refreshKey]);
 
   const count = filterCount(filter, stats);
-  const exportParams = filterToSearchParams(filter);
+  const exportParams = recipientListSearchParams(filter, debouncedQ);
+  const searchActive = Boolean(debouncedQ);
   const exportHref = `/api/campaigns/${campaignId}/recipients/export${exportParams.toString() ? `?${exportParams}` : ""}`;
   const exportLabel =
     filter.type === "all"
@@ -561,7 +589,17 @@ function Recipients({
             </Badge>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+          <div className="relative min-w-0 flex-1 sm:min-w-48 sm:flex-initial sm:basis-56">
+            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={q}
+              onChange={(e) => onQChange(e.target.value)}
+              placeholder="Search name, email, or organization"
+              className="h-8 pl-8"
+              aria-label="Search recipients"
+            />
+          </div>
           <Button asChild variant="outline" size="sm">
             <a href={exportHref} download>
               <Download /> {exportLabel}
@@ -605,7 +643,7 @@ function Recipients({
             ) : page.items.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={5} className="py-8 text-center text-muted-foreground">
-                  No recipients with this status.
+                  {searchActive ? "No recipients match your search." : "No recipients with this status."}
                 </TableCell>
               </TableRow>
             ) : (
