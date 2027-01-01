@@ -35,6 +35,7 @@ import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { api, errorMessage } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
+import { AppLaunchExperience } from "@/components/app-launch";
 
 const NAV = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -73,6 +74,7 @@ export function AppShell({ email, liveSending, environment, children }: ShellPro
         </header>
         <main className="app-canvas flex-1">{children}</main>
       </div>
+      <AppLaunchExperience />
     </div>
   );
 }
