@@ -32,6 +32,7 @@ const webServerEnv: Record<string, string> = {
   NEXT_PUBLIC_AUTH_EMULATOR_LOGIN: process.env.NEXT_PUBLIC_AUTH_EMULATOR_LOGIN ?? "true",
   NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST:
     process.env.NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST ?? process.env.FIREBASE_AUTH_EMULATOR_HOST ?? "127.0.0.1:9099",
+  NEXT_PUBLIC_SKIP_APP_LAUNCH: "true",
 };
 
 export default defineConfig({
