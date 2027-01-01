@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState, useSyncExternalStore } from "react";
 import { ChevronLeft, ChevronRight, FileText, Send, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -43,25 +43,29 @@ const TUTORIAL_STEPS = [
   },
 ] as const;
 
+const launchStoreSubscribe = () => () => {};
+
+function readSessionQuote(): string | null {
+  if (!shouldShowSessionLaunchQuote()) return null;
+  return sessionOpeningQuote();
+}
+
 /**
  * Opening quote on each new browser session; a short product tour only the first time someone
  * uses the app on this device.
  */
 export function AppLaunchExperience() {
-  const [quoteOpen, setQuoteOpen] = useState(false);
+  const sessionQuote = useSyncExternalStore(launchStoreSubscribe, readSessionQuote, () => null);
+  const [quoteDismissed, setQuoteDismissed] = useState(false);
   const [tutorialOpen, setTutorialOpen] = useState(false);
   const [step, setStep] = useState(0);
-  const [quoteText, setQuoteText] = useState("");
 
-  useEffect(() => {
-    if (!shouldShowSessionLaunchQuote()) return;
-    setQuoteText(sessionOpeningQuote());
-    setQuoteOpen(true);
-  }, []);
+  const quoteOpen = sessionQuote !== null && !quoteDismissed;
+  const quoteText = sessionQuote ?? "";
 
   const closeQuote = useCallback(() => {
     markSessionLaunchQuoteSeen();
-    setQuoteOpen(false);
+    setQuoteDismissed(true);
     if (!tutorialDone()) {
       setStep(0);
       setTutorialOpen(true);
