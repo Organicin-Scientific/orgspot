@@ -14,6 +14,7 @@ import { CALLOUT_TONES, isSafeHref, type CalloutTone, type MetricItem } from "@/
 import { chartAheadFrom, chartDefinitions, chartGeometry, chartTotal, formatShortUsd, hasChartData, REVENUE_YTD_LABEL, type RevenueChart } from "@/lib/content/revenue-chart";
 import { isStandingMetrics, METRIC_PROMPTS, PROMPT_OPEN, standingPromptItems } from "@/lib/content/template";
 import { MonthlyFiguresPopover, RevenueChartImage } from "./revenue-chart-card";
+import { OpeningQuoteMenu } from "./opening-quote-menu";
 import { cn } from "@/lib/utils";
 
 declare module "@tiptap/core" {
@@ -272,6 +273,15 @@ export const Metrics = Node.create({
 
 /* ---------------- Pull quote ---------------- */
 
+function PullQuoteView({ node, editor, getPos }: NodeViewProps) {
+  return (
+    <NodeViewWrapper className="group relative my-4" data-type="pull-quote">
+      <OpeningQuoteMenu editor={editor} getPos={getPos} node={node} />
+      <NodeViewContent className="text-center text-[19px] italic leading-relaxed text-[#4b5563] px-6" />
+    </NodeViewWrapper>
+  );
+}
+
 export const PullQuote = Node.create({
   name: "pullQuote",
   group: "block",
@@ -286,6 +296,7 @@ export const PullQuote = Node.create({
     }),
     0,
   ],
+  addNodeView: () => ReactNodeViewRenderer(PullQuoteView),
 });
 
 /* ---------------- Callout ---------------- */
