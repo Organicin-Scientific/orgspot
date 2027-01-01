@@ -3,6 +3,11 @@ import { OPENING_QUOTE_SUGGESTIONS } from "@/lib/content/opening-quotes";
 export const SESSION_LAUNCH_QUOTE_KEY = "orgspot:launch-quote:v1";
 export const TUTORIAL_DONE_KEY = "orgspot:tutorial:v1:done";
 
+/** Playwright sets `NEXT_PUBLIC_SKIP_APP_LAUNCH=true` on the dev server so dialogs never block e2e. */
+export function appLaunchExperienceEnabled(): boolean {
+  return process.env.NEXT_PUBLIC_SKIP_APP_LAUNCH !== "true";
+}
+
 /** One suggestion per browser session, stable if already chosen this session. */
 export function sessionOpeningQuote(): string {
   if (typeof window === "undefined") return OPENING_QUOTE_SUGGESTIONS[0];
